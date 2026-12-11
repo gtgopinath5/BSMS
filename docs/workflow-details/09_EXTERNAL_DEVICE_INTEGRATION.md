@@ -53,7 +53,7 @@ COMPLETE → concat → video.mp4 → recording_sessions.video_path
 
 | | |
 |---|---|
-| **What it is** | A per-bay physical countdown display — ESP32 + WS2812 RGB ring (colour) + TM1637 4-digit display + piezo buzzer ([firmware/esp32_bay_timer/](../../firmware/esp32_bay_timer/)). One firmware per bay (`BAY_NUMBER` set in `include/config.h`). |
+| **What it is** | A per-bay physical countdown display — ESP32 + WS2812 RGB ring (colour) + TM1637 4-digit display + piezo buzzer ([edge/esp32_bay_timer/](../../edge/esp32_bay_timer/)). One firmware per bay (`BAY_NUMBER` set in `include/config.h`). |
 | **Golden rule** | **The backend is the single source of truth.** The ESP32 never computes time — it only renders what the backend publishes, so it can never drift. |
 | **How it connects** | WiFi → **Mosquitto** broker (`MQTT_BROKER_HOST:1883`), topic prefix `bay`. Pair it on the admin **Timer Connection** page (table `timer_devices`). |
 | **How the backend talks to it** | [mqtt_service.py](../../backend/app/services/mqtt_service.py) publishes the timer state **every second, retained** to `bay/{n}/timer`, lifecycle events to `bay/{n}/{start,pause,resume,complete}`, and admin commands to `bay/{n}/{restart,test,ota}`. The workflow engine fires the events; the 1 s daemon thread drives the countdown. |
@@ -80,7 +80,7 @@ sequenceDiagram
 
 Full payloads, QoS levels and recovery guarantees:
 [docs/hardware/MQTT_CONTRACT.md](../hardware/MQTT_CONTRACT.md). Device wiring/pins and flashing:
-[firmware/esp32_bay_timer/README.md](../../firmware/esp32_bay_timer/README.md).
+[edge/esp32_bay_timer/README.md](../../edge/esp32_bay_timer/README.md).
 
 ## 3. MQTT broker (Mosquitto)
 

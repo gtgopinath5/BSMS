@@ -1,5 +1,9 @@
 # ============================================================
-#  Baywatch Service OS — single-service image.
+#  Baywatch Service OS — single-service image (OPTIONAL all-in-one).
+#
+#  Not used by the Render + Vercel setup (that builds backend/Dockerfile).
+#  Build context is the REPO ROOT:
+#    docker build -f deploy/all-in-one/Dockerfile -t baywatch .
 #
 #  Serves the frontend AND the API from ONE origin, so a deployment needs no
 #  CORS configuration and the customer watch/approval pages stay same-origin
@@ -8,8 +12,7 @@
 #  The image mirrors the repo layout — /app/backend + /app/frontend — because
 #  the backend resolves the frontend and the customer pages by relative path.
 #
-#  Build:  docker build -t baywatch .
-#  Run:    see docker-compose.demo.yml (app + postgres + redis)
+#  Run:    see deploy/all-in-one/docker-compose.demo.yml (app + postgres + redis)
 #
 #  backend/Dockerfile remains the API-only image for a split deployment.
 # ============================================================

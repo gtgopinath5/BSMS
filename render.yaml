@@ -1,86 +1,79 @@
 # ============================================================
-#  Baywatch Service OS — Render Blueprint (permanent hosted link).
+#  Baywatch — Render Blueprint: BACKEND API ONLY.
 #
-#  Deploy entirely from the browser, no CLI:
-#    1. render.com → sign up / log in (GitHub account works)
-#    2. New  →  Blueprint
-#    3. Connect the repo  gtgopinath5/BSMS   →  Apply
-#    4. Render reads this file, builds the Dockerfile, provisions Postgres
-#    5. When it finishes you get a permanent URL:
-#         https://baywatch.onrender.com   (exact name shown in the dashboard)
+#    frontend  → Vercel   (frontend/, see frontend/vercel.json)
+#    backend   → Render   (this file, backend/Dockerfile)
+#    database  → Supabase (database/supabase/schema.sql)
+#    edge      → on-site PC at the service centre (edge/), never in the cloud
 #
-#  ONE manual step after the first deploy, because Render cannot interpolate
-#  its own URL into this file: in the service's Environment tab set
-#       CUSTOMER_WATCH_BASE_URL = https://<your-service>.onrender.com
-#       CORS_ORIGINS            = https://<your-service>.onrender.com
-#  and redeploy. Until then the app works, but customer watch/approval links
-#  point at localhost. Everything else needs no edits.
+#  Full step-by-step: docs/deployment/DEPLOY_GUIDE.md
 #
-#  Plan notes (read before choosing):
-#   - `free` web spins down after ~15 min idle; the next visit cold-starts in
-#     roughly a minute. Fine to show someone; sluggish for a live walkthrough.
-#   - `free` Postgres is REMOVED by Render after 30 days. For a link you intend
-#     to keep, move both to `starter` (about $7/month each).
-#   - Persistent disks need a paid plan. Without one, recording/intake media is
-#     ephemeral and is lost on each deploy — the DB is not, and /ready still
-#     passes because the container filesystem is writable.
+#  When you click Apply, Render asks for every `sync: false` value:
+#    DATABASE_URL            Supabase → Connect → "Session pooler" string
+#                            (port 5432, user postgres.<project-ref>). NOT the
+#                            direct db.<ref>.supabase.co host: that is IPv6-only
+#                            and Render cannot reach it.
+#    CORS_ORIGINS            your Vercel URL, e.g. https://bsms-frontend.vercel.app
+#                            (leave blank on the very first deploy if unknown)
+#    CUSTOMER_WATCH_BASE_URL this service's own URL, e.g. https://baywatch-api.onrender.com
+#                            (leave blank on the very first deploy if unknown)
+#
+#  Free plan: sleeps after ~15 min idle (first request then takes ~1 min) and
+#  has no persistent disk, so recordings/intake media are lost on redeploy.
+#  The database lives in Supabase and is unaffected.
 # ============================================================
 services:
   - type: web
-    name: baywatch
+    name: baywatch-api
     runtime: docker
-    dockerfilePath: ./Dockerfile
+    rootDir: backend              # only changes under backend/ redeploy the API
+    dockerfilePath: ./Dockerfile  # relative to rootDir
     dockerContext: .
     plan: free
     region: singapore
     branch: main
-    # /ready (not /health) — it 503s unless the DB is reachable AND the media
-    # root is writable, which is what "can serve traffic" actually means here.
+    # /ready 503s unless the DB is reachable AND the media root is writable.
     healthCheckPath: /ready
     envVars:
-      # The image's uvicorn binds 8000; Render's default is 10000. Pin it so
-      # Render never has to guess (a failed port scan fails the deploy).
       - key: PORT
         value: "8000"
-      # development on purpose: production mode treats SEED_ON_STARTUP as a hard
-      # startup blocker, which would leave the deploy with no accounts to log in
-      # with. Seed once, then harden — see docs/deployment/DEPLOYMENT_RUNBOOK.md.
+      # First deploy: development + seeding creates the login accounts.
+      # After the first successful login switch to APP_ENV=production and
+      # SEED_ON_STARTUP=false (step 4 of the guide).
       - key: APP_ENV
         value: development
       - key: SEED_ON_STARTUP
         value: "true"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: baywatch-db
-          property: connectionString
+      # First-boot account passwords (master / admin / worker). The repo is
+      # public, so the code defaults must never reach a hosted link. Render
+      # generates them; read them in the service's Environment tab.
+      - key: SEED_MASTER_PASSWORD
+        generateValue: true
+      - key: SEED_ADMIN_PASSWORD
+        generateValue: true
+      - key: SEED_WORKER_PASSWORD
+        generateValue: true
       - key: JWT_SECRET
-        generateValue: true          # Render generates a strong secret
+        generateValue: true
       - key: INTEGRATION_SECRET_KEY
         generateValue: true
-      # No MQTT broker in a hosted demo — the backend timer stays the single
-      # source of truth and /health reports MQTT dormant instead of faking it.
+      # Shared secret the on-site AI barricade service sends with detections.
+      # Copy it into edge/ai_barricade_service/.env as BARRICADE_INTERNAL_TOKEN.
+      - key: BARRICADE_INGEST_TOKEN
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      # Supabase's free session pooler allows few connections; stay well under.
+      - key: DB_POOL_SIZE
+        value: "5"
+      - key: DB_MAX_OVERFLOW
+        value: "5"
+      - key: CORS_ORIGINS
+        sync: false
+      - key: CUSTOMER_WATCH_BASE_URL
+        sync: false
+      # No MQTT broker in the cloud: the backend timer stays the source of truth.
       - key: MQTT_ENABLED
         value: "false"
       - key: BW_MEDIA_ROOT
-        value: /app/media
-      # Set these to your real https origin after the first deploy (see header).
-      - key: CUSTOMER_WATCH_BASE_URL
-        sync: false
-      - key: CORS_ORIGINS
-        sync: false
-
-databases:
-  - name: baywatch-db
-    databaseName: baywatch
-    user: baywatch
-    plan: free
-    region: singapore
-
-# ── Optional: Redis for timers that survive a restart ──────────────
-# Without it the backend falls back to in-memory timers: they work, but a
-# restart (or a free-tier spin-down) loses any running countdown, and the log
-# says so honestly. To add it, create a Key Value instance in the Render
-# dashboard and set REDIS_URL on the web service to its internal URL.
-# It is left out of this Blueprint deliberately — Render has renamed this
-# resource type, so hardcoding the key risks the whole Blueprint failing to
-# parse on your first attempt, which is a worse outcome than no Redis.
+        value: /code/media

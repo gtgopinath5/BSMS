@@ -20,3 +20,8 @@ media/
 docs/
 *.md
 !backend/README.md
+
+# On-site components and deploy tooling are never part of a cloud image.
+edge/
+deploy/
+database/

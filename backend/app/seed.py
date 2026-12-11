@@ -15,7 +15,13 @@ Idempotent — does nothing if any user already exists.
 
 Default credentials (username / password):
     master / master123        admin / admin123        worker / worker123
+
+A hosted deployment must not use those: set SEED_MASTER_PASSWORD,
+SEED_ADMIN_PASSWORD and SEED_WORKER_PASSWORD before the first boot (render.yaml
+generates them). Unset or blank → the defaults above, so local dev is unchanged.
 """
+import os
+
 from sqlalchemy import select
 from .database import SessionLocal
 from .models.branch import Branch
@@ -40,6 +46,10 @@ WORKERS = [
 ]
 
 
+def _pw(env_key: str, default: str) -> str:
+    return (os.environ.get(env_key) or "").strip() or default
+
+
 def seed() -> None:
     db = SessionLocal()
     try:
@@ -53,15 +63,16 @@ def seed() -> None:
         db.add(UnitConversionSetting(value_minutes=1.0, records_affected=0))
 
         db.add(User(name="Global Command", role=UserRole.master_admin, employee_id="MA-001",
-                    username="master", hashed_password=hash_password("master123")))
+                    username="master", hashed_password=hash_password(_pw("SEED_MASTER_PASSWORD", "master123"))))
         db.add(User(name="A. Krishnan", role=UserRole.admin, branch_id="LOC_CHN_01",
-                    employee_id="ADMIN-014", username="admin", hashed_password=hash_password("admin123")))
+                    employee_id="ADMIN-014", username="admin", hashed_password=hash_password(_pw("SEED_ADMIN_PASSWORD", "admin123"))))
 
+        worker_pw = _pw("SEED_WORKER_PASSWORD", "worker123")
         worker_ids = []
         for emp, name, uname in WORKERS:
             u = User(name=name, role=UserRole.worker, branch_id="LOC_CHN_01", employee_id=emp,
                      username="worker" if emp == "EMP-802" else uname,
-                     hashed_password=hash_password("worker123"))
+                     hashed_password=hash_password(worker_pw))
             db.add(u); db.flush()
             worker_ids.append(u.id)
 

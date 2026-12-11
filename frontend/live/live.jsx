@@ -4955,7 +4955,7 @@ const BarAiDetectPanel = ({ onResult }) => {
         const r = await BW_API.barricadeAiDetect(file, opts);
         setDet(r); setOcr(r.ocr || null);
       }
-    } catch (e) { setErr(`AI service not reachable at ${url} — start ai_barricade_service (see its README). [${e.message || ''}]`); }
+    } catch (e) { setErr(`AI service not reachable at ${url} — start edge/ai_barricade_service on the shop PC (see its README). [${e.message || ''}]`); }
     finally { setBusy(''); }
   };
   const dets = (det && det.detections) || [];
@@ -5007,7 +5007,7 @@ const BarStreamPanel = ({ onResult }) => {
   const [tfRes, setTfRes] = useJS(null);
   const tick = useJC(() => BW_API.barricadeStreamStatus()
     .then(s => { setStatus(s); setErr(''); })
-    .catch(() => { setErr(`AI stream service not reachable at ${BW_API.barricadeAiBase()} — start ai_barricade_service (see its README).`); }), []);
+    .catch(() => { setErr(`AI stream service not reachable at ${BW_API.barricadeAiBase()} — start edge/ai_barricade_service on the shop PC (see its README).`); }), []);
   useJE(() => { tick(); const id = setInterval(tick, 4000); return () => clearInterval(id); }, [tick]);
   const act = async (key, fn) => { setBusy(key); try { await fn(); await tick(); } catch (e) { setErr(e.message || 'Failed'); } finally { setBusy(''); } };
   const runTestFile = async () => {

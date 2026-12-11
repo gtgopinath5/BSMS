@@ -74,7 +74,7 @@ without drift. The ESP32 only renders what it receives — the backend timer is
 always the source of truth.
 
 > **Status:** backend MQTT publishing, per-bay topic routing and the admin
-> pairing UI are implemented; firmware is in [firmware/esp32_bay_timer](firmware/esp32_bay_timer).
+> pairing UI are implemented; firmware is in [edge/esp32_bay_timer](edge/esp32_bay_timer).
 > The topic scheme in this diagram is illustrative — the authoritative contract
 > is `{prefix}/{bay_number}/{event}` (default prefix `bay`), documented in
 > [docs/hardware/MQTT_CONTRACT.md](docs/hardware/MQTT_CONTRACT.md).
@@ -99,28 +99,36 @@ by Haversine, stop detection, duration — so no client can report its own numbe
 
 ```
 bsms/
-├── backend/               FastAPI API — the whole business system
-│   ├── app/routers/       28 routers — /api/v1 business API + /ws, /hls, public planes
-│   ├── app/services/      workflow engine, recording, MQTT, Drive, estimates, barricade…
-│   ├── app/models/        SQLAlchemy 2 models (PostgreSQL)
-│   ├── app/utils/         auth/RBAC, timers, PDFs, parsers, retention
-│   ├── docker-compose.yml         dev stack (Postgres, Redis, MinIO, Celery)
-│   ├── docker-compose.prod.yml    production stack (single web worker — see runbook)
-│   └── scripts/           backup.sh · restore.sh · schema_verify.sh
-├── frontend/              static app — no bundler, JSX precompiled with Babel CLI
-│   ├── index.html         entry point + fixed script load order
-│   ├── js/api.js          BW_API client + realtime hooks (useBWPoll/Socket/Snapshot)
+├── backend/        → RENDER   FastAPI API — the whole business system
+│   ├── Dockerfile             the image Render builds (render.yaml: rootDir backend)
+│   ├── .env.example           local dev settings · .env.production.example = Render
+│   ├── app/routers/           28 routers — /api/v1 business API + /ws, /hls, public planes
+│   ├── app/services/          workflow engine, recording, MQTT, Drive, estimates, barricade…
+│   ├── app/models/            SQLAlchemy 2 models (PostgreSQL)
+│   ├── app/utils/             auth/RBAC, timers, PDFs, parsers, retention
+│   ├── app/customer_pages/    customer watch + approval pages (served by the API)
+│   ├── docker-compose.yml     local dev stack (Postgres, Redis, MinIO, Celery)
+│   └── scripts/               backup.sh · restore.sh · schema_verify.sh
+├── frontend/       → VERCEL   static app — no bundler, JSX precompiled with Babel CLI
+│   ├── vercel.json            build: npm run build:vercel → public/
+│   ├── .env.example           BW_API_BASE = the Render backend URL
+│   ├── index.html             entry point + fixed script load order
+│   ├── js/api.js              BW_API client + realtime hooks (useBWPoll/Socket/Snapshot)
 │   ├── components/ pages/ features/ live/     see ARCHITECTURE.md §6
-│   ├── watch/ customer-approval/              customer pages, served BY the backend
-│   └── serve.py           no-cache dev server (:7890)
-├── ai_barricade_service/  separate YOLO + OCR + RTSP worker process (:8811)
-├── firmware/esp32_bay_timer/   physical bay-timer firmware
-├── .verify/               startup check, portal/UI verifiers, Playwright screenshots
-├── docs/                  all documentation — index in docs/README.md
-│   ├── architecture/ hardware/ deployment/ database/ features/
-│   ├── workflow-details/  long-form per-topic references (01–11 + guides)
-│   └── reports/           historical audits and verification reports
-└── ARCHITECTURE.md        how it all fits together
+│   └── serve.py               no-cache dev server (:7890)
+├── database/supabase/  → SUPABASE   schema.sql — run once in the SQL Editor
+├── edge/           → ON-SITE  runs at the service centre, never in the cloud
+│   ├── ai_barricade_service/  YOLO + OCR + RTSP worker (:8811) — needs the LAN cameras
+│   └── esp32_bay_timer/       physical bay-timer firmware (MQTT)
+├── deploy/all-in-one/         optional single-container image (Docker Compose / Fly.io)
+├── render.yaml                Render Blueprint for the backend
+├── .verify/                   startup check, portal/UI verifiers, Playwright screenshots
+├── docs/                      all documentation — index in docs/README.md
+│   ├── deployment/DEPLOY_GUIDE.md   ★ step-by-step: Supabase → Render → Vercel
+│   ├── architecture/ hardware/ database/ features/
+│   ├── workflow-details/      long-form per-topic references (01–11 + guides)
+│   └── reports/               historical audits and verification reports
+└── ARCHITECTURE.md            how it all fits together
 ```
 
 ---
@@ -166,7 +174,7 @@ python3 serve.py                      # → http://localhost:7890/
 **4 — (optional) AI barricade service**
 
 ```bash
-cd ai_barricade_service && pip install -r requirements.txt && python app.py   # :8811
+cd edge/ai_barricade_service && pip install -r requirements.txt && python app.py   # :8811
 ```
 
 Log in at http://localhost:7890/ — landing → branch → role → credentials. Every
@@ -178,14 +186,25 @@ git-ignored `LOCAL_TEST_CREDENTIALS.md`.
 
 ## Deploy it
 
-The app needs **persistent processes** — WebSocket channels, the MQTT publisher,
-the retention scheduler and FFmpeg capture are all long-running. That rules out
-serverless hosts (Vercel/Netlify functions); use a container platform.
+**Production hosting: Supabase (database) → Render (backend) → Vercel (frontend).**
+Follow [docs/deployment/DEPLOY_GUIDE.md](docs/deployment/DEPLOY_GUIDE.md) step by step.
+
+| Part | Host | Config |
+|---|---|---|
+| Database | Supabase | [database/supabase/schema.sql](database/supabase/schema.sql) |
+| Backend API | Render (Docker) | [render.yaml](render.yaml) + [backend/Dockerfile](backend/Dockerfile) + [backend/.env.production.example](backend/.env.production.example) |
+| Frontend | Vercel (static) | [frontend/vercel.json](frontend/vercel.json) + [frontend/.env.example](frontend/.env.example) |
+| AI barricade, ESP32 timers | Shop PC / devices | [edge/](edge/) — not cloud-hosted |
+
+The backend needs a **persistent process** (WebSockets, MQTT publisher, retention
+scheduler, FFmpeg) — that is why it runs on Render, not on Vercel functions.
+
+### Optional: everything in one container
 
 **One-command demo stack** (app + PostgreSQL + Redis, single origin):
 
 ```bash
-docker compose -f docker-compose.demo.yml up -d --build
+docker compose -f deploy/all-in-one/docker-compose.demo.yml up -d --build
 open http://localhost:8090
 ```
 
@@ -194,12 +213,12 @@ no CORS to configure and the customer watch/approval pages stay same-origin.
 To expose it publicly, pass the public URL so customer links resolve:
 
 ```bash
-PUBLIC_URL=https://your-host docker compose -f docker-compose.demo.yml up -d
+PUBLIC_URL=https://your-host docker compose -f deploy/all-in-one/docker-compose.demo.yml up -d
 ```
 
-**Hosted** — [fly.toml](fly.toml) deploys the same image to Fly.io (persistent
+**Fly.io** — [deploy/all-in-one/fly.toml](deploy/all-in-one/fly.toml) deploys the same single image (persistent
 VM, volume-backed media, `/ready` health gate); the launch steps are in its
-header comment. Render and Railway take the same `Dockerfile` directly.
+header comment.
 
 > The demo stack runs `APP_ENV=development` **on purpose**: production mode
 > treats `SEED_ON_STARTUP=true` as a hard startup blocker, which would leave a
@@ -236,7 +255,7 @@ node .verify/verify_portals.js
 | Customer estimate approval (token link) | `routers/customer_approvals,approval_public` | Customer phone, Admin approvals |
 | Vehicle intake evidence | `routers/vehicle_intake` | Worker wizard, Admin/Master dashboards |
 | Bike test-drive tracking (GPS) | `routers/test_drives` | Worker approval, Admin map |
-| AI barricade (entrance/exit) | `routers/barricade` + `ai_barricade_service/` | Admin AI/Approvals/Safety, Master monitoring |
+| AI barricade (entrance/exit) | `routers/barricade` + `edge/ai_barricade_service/` | Admin AI/Approvals/Safety, Master monitoring |
 | Worker bay-to-bay time analysis | `services/worker_transition_analysis_service.py` | Admin/Master analytics |
 | Integrations & configuration | `utils/integration_config.py` | Admin Integrations (Fernet-encrypted secrets) |
 

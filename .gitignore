@@ -17,6 +17,8 @@ LOCAL_TEST_CREDENTIALS.md
 backups/
 *.dump
 *.sql
+# …except the hand-checked Supabase schema (no data, no secrets).
+!database/supabase/*.sql
 *.bak
 
 # ── Local databases ──────────────────────────────────────────────────

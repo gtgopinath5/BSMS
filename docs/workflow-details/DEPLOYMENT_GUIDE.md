@@ -114,7 +114,7 @@ sudo systemctl enable --now baywatch-api baywatch-web
 
 - **Cameras** — add each via the admin *Camera Connection* page (RTSP URL + creds);
   one camera per bay. Test/Reconnect verifies reachability.
-- **ESP32 timers** — flash `firmware/esp32_bay_timer` with the broker IP + bay number;
+- **ESP32 timers** — flash `edge/esp32_bay_timer` with the broker IP + bay number;
   pair via *Timer Connection*. On boot each sends `hello` and is auto-synced.
 
 ## 8. Post-deploy verification (must pass)

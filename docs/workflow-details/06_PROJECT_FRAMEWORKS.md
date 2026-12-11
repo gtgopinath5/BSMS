@@ -3,7 +3,7 @@
 > Every framework/library **actually used** in this repository, with where and why.
 > Sources: [backend/requirements.txt](../../backend/requirements.txt),
 > [frontend/index.html](../../frontend/index.html) (CDN scripts),
-> [firmware/esp32_bay_timer/platformio.ini](../../firmware/esp32_bay_timer/platformio.ini),
+> [edge/esp32_bay_timer/platformio.ini](../../edge/esp32_bay_timer/platformio.ini),
 > [backend/docker-compose.yml](../../backend/docker-compose.yml).
 > ⚠️ Honesty note: this project does **not** use Vite, Tailwind, OpenCV (declared but
 > unused), APScheduler, or a server-side ONVIF library — see "Explicitly NOT used" at
@@ -72,7 +72,7 @@
 |---|---|---|
 | **paho-mqtt** | 2.1.0 — [services/mqtt_service.py](../../backend/app/services/mqtt_service.py) | Backend MQTT client: 1 s retained state publisher + lifecycle events to `bay/{n}/*`; subscribes to `telemetry`/`hello`. |
 | **Mosquitto** | external broker (`MQTT_BROKER_HOST:1883`) | The message bus between backend and ESP32 timers. |
-| **ESP32 + Arduino (PlatformIO)** | [firmware/esp32_bay_timer/](../../firmware/esp32_bay_timer/) | The physical timer. Libs: **PubSubClient** (MQTT), **ArduinoJson** (state payload), **Adafruit NeoPixel** (WS2812 colour ring), **TM1637** (4-digit display). |
+| **ESP32 + Arduino (PlatformIO)** | [edge/esp32_bay_timer/](../../edge/esp32_bay_timer/) | The physical timer. Libs: **PubSubClient** (MQTT), **ArduinoJson** (state payload), **Adafruit NeoPixel** (WS2812 colour ring), **TM1637** (4-digit display). |
 
 ## PDF / OCR / data extraction (backend)
 

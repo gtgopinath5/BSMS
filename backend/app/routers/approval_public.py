@@ -30,7 +30,8 @@ from ..utils.audit import log_action
 
 router = APIRouter()
 
-_PAGE = Path(__file__).resolve().parents[3] / "frontend" / "customer-approval" / "index.html"
+# Served by the backend (customer links point at the API origin), so the page ships with it.
+_PAGE = Path(__file__).resolve().parents[1] / "customer_pages" / "customer-approval" / "index.html"
 _FALLBACK = ("<!doctype html><meta charset=utf-8><title>Customer Approval</title>"
              "<body style='font:16px system-ui;display:grid;place-items:center;height:100vh;margin:0'>"
              "<p>Loading your approval form…</p></body>")

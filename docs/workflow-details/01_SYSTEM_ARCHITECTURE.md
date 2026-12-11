@@ -42,7 +42,7 @@ flowchart TD
     SSD[("Local SSD\nbackend/media/")]
     GD[("Google Drive\nDrive API v3")]
     BROKER(("Mosquitto\nMQTT broker :1883"))
-    ESP["ESP32 physical bay timer\nfirmware/esp32_bay_timer/"]
+    ESP["ESP32 physical bay timer\nedge/esp32_bay_timer/"]
     CAM["CP Plus IP camera\nRTSP"]
     FF["FFmpeg subprocess"]
 

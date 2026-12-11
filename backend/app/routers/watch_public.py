@@ -30,7 +30,8 @@ from ..services import streaming_service, recording_service, workflow_engine, ca
 
 router = APIRouter()
 
-_PAGE = Path(__file__).resolve().parents[3] / "frontend" / "watch" / "index.html"
+# Served by the backend (customer links point at the API origin), so the page ships with it.
+_PAGE = Path(__file__).resolve().parents[1] / "customer_pages" / "watch" / "index.html"
 _FALLBACK = ("<!doctype html><meta charset=utf-8><title>Live service</title>"
              "<body style='font:16px system-ui;background:#0b0b0d;color:#eee;"
              "display:grid;place-items:center;height:100vh;margin:0'>"

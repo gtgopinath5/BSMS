@@ -23,7 +23,7 @@ For *what problem it solves* and *how to run it*, see **[README.md](README.md)**
 | Frontend static server (`frontend/serve.py`) | 7890 | serves `index.html` + precompiled JS, no-cache | yes (dev) |
 | Redis | 6379 | persistent bay timers (survive a backend restart) | strongly recommended |
 | MQTT broker | 1883 | ESP32 bay timers, optional barricade relay | optional |
-| AI barricade service (`ai_barricade_service/app.py`) | 8811 | YOLO detection + OCR + RTSP workers | optional |
+| AI barricade service (`edge/ai_barricade_service/app.py`) | 8811 | YOLO detection + OCR + RTSP workers | optional |
 | MinIO / Celery | 9000 / — | object storage + background jobs (compose stack) | optional |
 
 **Degradation is explicit and honest.** Optional dependencies never block boot;
@@ -264,8 +264,8 @@ Two same-origin surfaces are served by the backend itself:
 
 | Path | Page | Gate |
 |---|---|---|
-| `/customer-watch/{token}` + `/state`, `/stream.m3u8`, `/seg/{n}` | `frontend/watch/index.html` | opaque token, TTL (default 12h), revocable, mirrors session state |
-| `/customer-approval/{token}` + `/data`, `/item-action`, `/submit` | `frontend/customer-approval/index.html` | opaque token, one per session, submit-locks |
+| `/customer-watch/{token}` + `/state`, `/stream.m3u8`, `/seg/{n}` | `backend/app/customer_pages/watch/index.html` | opaque token, TTL (default 12h), revocable, mirrors session state |
+| `/customer-approval/{token}` + `/data`, `/item-action`, `/submit` | `backend/app/customer_pages/customer-approval/index.html` | opaque token, one per session, submit-locks |
 
 Both return strict allowlisted payloads: no bay numbers, no camera details, no
 file paths, no internal ids. An unknown or revoked token is **404**; a link whose

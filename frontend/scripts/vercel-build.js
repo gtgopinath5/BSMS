@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Assemble the static frontend for Vercel into public/ (Vercel's output directory).
 //
-//   BW_API_BASE=https://baywatch.onrender.com npm run build:vercel
+//   BW_API_BASE=https://baywatch-api.onrender.com npm run build:vercel   (or put it in frontend/.env)
 //
 // The backend (FastAPI on Render) is NOT deployed to Vercel: it needs FFmpeg, MQTT,
 // Redis and long-running threads. This page talks to it directly over HTTPS + WSS,
@@ -16,11 +16,21 @@ const path = require('path');
 const root = path.resolve(__dirname, '..');
 const out = path.join(root, 'public');
 
-const base = (process.env.BW_API_BASE || '').trim().replace(/\/+$/, '');
+// Local builds may keep the value in frontend/.env (see .env.example); on Vercel
+// the project's Environment Variables provide it and always take precedence.
+function fromDotEnv(key) {
+  try {
+    const line = fs.readFileSync(path.join(root, '.env'), 'utf8')
+      .split(/\r?\n/).find((l) => l.trim().startsWith(key + '='));
+    return line ? line.split('=').slice(1).join('=').trim().replace(/^["']|["']$/g, '') : '';
+  } catch (e) { return ''; }
+}
+
+const base = (process.env.BW_API_BASE || fromDotEnv('BW_API_BASE')).trim().replace(/\/+$/, '');
 if (!/^https:\/\/[^\s"'<>\\]+$/.test(base)) {
   console.error('\n[vercel-build] BW_API_BASE is missing or not an https URL.');
   console.error('  Set it in Vercel → Project → Settings → Environment Variables,');
-  console.error('  e.g. BW_API_BASE = https://baywatch.onrender.com\n');
+  console.error('  e.g. BW_API_BASE = https://baywatch-api.onrender.com\n');
   process.exit(1);
 }
 

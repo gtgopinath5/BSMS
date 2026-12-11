@@ -12,7 +12,7 @@
 | **Active timers** | Redis | 🟠 important | **AOF** (`appendonly yes`) on local disk | continuous (Redis-managed) |
 | **Recordings (recent)** | local SSD `/media` | 🟠 important | archived to **Google Drive** by the scheduler, then pruned | per sweep (6 h) |
 | **Recordings (archive)** | Google Drive | 🟢 durable | Google-side redundancy | — |
-| **ESP32 firmware** | `firmware/esp32_bay_timer` | 🟢 in git | source control | per release |
+| **ESP32 firmware** | `edge/esp32_bay_timer` | 🟢 in git | source control | per release |
 
 > **Redis is not a backup target for *history*** — completed timers are written to
 > Postgres and removed from Redis. AOF exists only so **in-flight** timers survive a

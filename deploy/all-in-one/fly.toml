@@ -1,5 +1,8 @@
 # ============================================================
-#  Baywatch Service OS — Fly.io deployment (single service).
+#  Baywatch Service OS — Fly.io deployment (single service, OPTIONAL).
+#  Not used by the Render + Vercel + Supabase setup (docs/deployment/DEPLOY_GUIDE.md).
+#  Run every fly command from the REPO ROOT with:
+#    --config deploy/all-in-one/fly.toml --dockerfile deploy/all-in-one/Dockerfile
 #
 #  Fly runs the Dockerfile as a persistent VM, so WebSockets, the MQTT client,
 #  the retention scheduler and FFmpeg capture all work — none of which are
@@ -25,7 +28,7 @@ app = "baywatch-demo"
 primary_region = "sin"              # Singapore — closest Fly region to India
 
 [build]
-  dockerfile = "Dockerfile"
+  dockerfile = "deploy/all-in-one/Dockerfile"
 
 [env]
   APP_ENV = "development"

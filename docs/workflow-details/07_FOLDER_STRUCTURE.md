@@ -143,7 +143,7 @@ flowchart TD
     M --> D["database.py → PostgreSQL"]
     U2["utils/timer.py"] --> R[("Redis")]
     S2["services/mqtt_service.py"] --> MQ(("Mosquitto"))
-    MQ --> FW["firmware/esp32_bay_timer"]
+    MQ --> FW["edge/esp32_bay_timer"]
     S3["services/recording_service.py"] --> FFm["FFmpeg → backend/media/"]
     S4["services/drive_service.py"] --> GD[("Google Drive")]
 ```

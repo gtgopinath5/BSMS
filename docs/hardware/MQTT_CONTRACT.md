@@ -2,7 +2,7 @@
 
 This is the authoritative wire contract between the Baywatch backend
 (`app/services/mqtt_service.py`) and the physical ESP32 bay timers
-(`firmware/esp32_bay_timer/`).
+(`edge/esp32_bay_timer/`).
 
 **Golden rule:** the **backend is the single source of truth**. It computes every
 value (elapsed, remaining, overtime, colour) and publishes it. The ESP32 **only

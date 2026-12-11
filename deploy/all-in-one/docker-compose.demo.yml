@@ -1,7 +1,7 @@
 # ============================================================
 #  Baywatch Service OS — one-command demo stack.
 #
-#    docker compose -f docker-compose.demo.yml up -d --build
+#    docker compose -f deploy/all-in-one/docker-compose.demo.yml up -d --build   (from the repo root)
 #    open http://localhost:8090
 #
 #  One app container serves the frontend AND the API on a single origin, with
@@ -15,8 +15,8 @@
 services:
   app:
     build:
-      context: .
-      dockerfile: Dockerfile
+      context: ../..                          # repo root (the image needs backend/ + frontend/)
+      dockerfile: deploy/all-in-one/Dockerfile
     ports:
       - "${HOST_PORT:-8090}:8000"
     environment:
