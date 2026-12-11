@@ -109,10 +109,10 @@ bsms/
 │   ├── app/customer_pages/    customer watch + approval pages (served by the API)
 │   ├── docker-compose.yml     local dev stack (Postgres, Redis, MinIO, Celery)
 │   └── scripts/               backup.sh · restore.sh · schema_verify.sh
-├── frontend/       → RENDER static site   no bundler, JSX precompiled with Babel CLI
-│   ├── scripts/build-static.js  npm run build:static → public/ (render.yaml: baywatch-web)
-│   ├── .env.example           BW_API_BASE = the backend URL (render.yaml sets it automatically)
-│   ├── vercel.json            optional: the same build on Vercel
+├── frontend/       → VERCEL   static app — no bundler, JSX precompiled with Babel CLI
+│   ├── vercel.json            Vercel build: npm run build:vercel → public/ (Root Directory: frontend)
+│   ├── scripts/build-static.js  assembles public/ and writes BW_API_BASE into js/config.js
+│   ├── .env.example           BW_API_BASE = the Render backend URL
 │   ├── index.html             entry point + fixed script load order
 │   ├── js/api.js              BW_API client + realtime hooks (useBWPoll/Socket/Snapshot)
 │   ├── components/ pages/ features/ live/     see ARCHITECTURE.md §6
@@ -122,10 +122,10 @@ bsms/
 │   ├── ai_barricade_service/  YOLO + OCR + RTSP worker (:8811) — needs the LAN cameras
 │   └── esp32_bay_timer/       physical bay-timer firmware (MQTT)
 ├── deploy/all-in-one/         optional single-container image (Docker Compose / Fly.io)
-├── render.yaml                Render Blueprint: baywatch-api + baywatch-web, wired together
+├── render.yaml                Render Blueprint for the backend (baywatch-api)
 ├── .verify/                   startup check, portal/UI verifiers, Playwright screenshots
 ├── docs/                      all documentation — index in docs/README.md
-│   ├── deployment/DEPLOY_GUIDE.md   ★ step-by-step: Supabase → Render
+│   ├── deployment/DEPLOY_GUIDE.md   ★ step-by-step: Supabase → Render → Vercel
 │   ├── architecture/ hardware/ database/ features/
 │   ├── workflow-details/      long-form per-topic references (01–11 + guides)
 │   └── reports/               historical audits and verification reports
@@ -187,21 +187,21 @@ git-ignored `LOCAL_TEST_CREDENTIALS.md`.
 
 ## Deploy it
 
-**Production hosting: Supabase (database) + Render (frontend and backend).**
+**Production hosting: Supabase (database) → Render (backend) → Vercel (frontend).**
 Follow [docs/deployment/DEPLOY_GUIDE.md](docs/deployment/DEPLOY_GUIDE.md) step by step.
 
 | Part | Host | Config |
 |---|---|---|
 | Database | Supabase | [database/supabase/schema.sql](database/supabase/schema.sql) |
 | Backend API | Render web service `baywatch-api` (Docker) | [render.yaml](render.yaml) + [backend/Dockerfile](backend/Dockerfile) + [backend/.env.production.example](backend/.env.production.example) |
-| Frontend | Render static site `baywatch-web` | [render.yaml](render.yaml) + [frontend/.env.example](frontend/.env.example) |
+| Frontend | Vercel (static) | [frontend/vercel.json](frontend/vercel.json) + [frontend/.env.example](frontend/.env.example) |
 | AI barricade, ESP32 timers | Shop PC / devices | [edge/](edge/) — not cloud-hosted |
 
-One Blueprint creates both services and wires them together; the only value you
-enter is the Supabase `DATABASE_URL`.
+Deploy in that order: the Vercel build needs the Render URL (`BW_API_BASE`), and
+Render must then allow the Vercel URL (`CORS_ORIGINS`).
 
 The backend needs a **persistent process** (WebSockets, MQTT publisher, retention
-scheduler, FFmpeg) — that is why it is a Render web service, not a serverless function.
+scheduler, FFmpeg) — that is why it runs on Render, not as Vercel functions.
 
 ### Optional: everything in one container
 

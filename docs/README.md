@@ -2,7 +2,7 @@
 
 Start with the [project README](../README.md), then [ARCHITECTURE.md](../ARCHITECTURE.md).
 
-**Hosting it?** → [deployment/DEPLOY_GUIDE.md](deployment/DEPLOY_GUIDE.md) — Supabase + Render (frontend and backend), step by step.
+**Hosting it?** → [deployment/DEPLOY_GUIDE.md](deployment/DEPLOY_GUIDE.md) — Supabase → Render (backend) → Vercel (frontend), step by step.
 
 | Folder | What's in it |
 |---|---|
