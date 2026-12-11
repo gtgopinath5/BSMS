@@ -1802,8 +1802,8 @@ BEGIN
   CREATE EVENT TRIGGER bw_ensure_rls ON ddl_command_end
     WHEN TAG IN ('CREATE TABLE', 'CREATE TABLE AS', 'SELECT INTO')
     EXECUTE FUNCTION public.bw_rls_auto_enable();
-EXCEPTION WHEN insufficient_privilege THEN
-  RAISE NOTICE 'Could not install the RLS event trigger (no privilege). After a backend upgrade that adds tables, run database/supabase/lock_tables.sql again.';
+EXCEPTION WHEN OTHERS THEN
+  RAISE NOTICE 'Could not install the RLS event trigger (%). After a backend upgrade that adds tables, run database/supabase/lock_tables.sql again.', SQLERRM;
 END $$;
 
 COMMIT;
