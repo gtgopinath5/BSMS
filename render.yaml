@@ -38,6 +38,10 @@ services:
     # root is writable, which is what "can serve traffic" actually means here.
     healthCheckPath: /ready
     envVars:
+      # The image's uvicorn binds 8000; Render's default is 10000. Pin it so
+      # Render never has to guess (a failed port scan fails the deploy).
+      - key: PORT
+        value: "8000"
       # development on purpose: production mode treats SEED_ON_STARTUP as a hard
       # startup blocker, which would leave the deploy with no accounts to log in
       # with. Seed once, then harden — see docs/deployment/DEPLOYMENT_RUNBOOK.md.
