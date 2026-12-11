@@ -66,4 +66,4 @@ mosquitto_sub -h <broker> -t 'bay/#' -v
 Then START/PAUSE/RESUME/COMPLETE a job for that bay in the admin Live Bay
 Dashboard and watch the `bay/<n>/timer` state stream + events.
 
-See [`docs/MQTT_CONTRACT.md`](../../docs/MQTT_CONTRACT.md) for the full payload spec.
+See [`docs/hardware/MQTT_CONTRACT.md`](../../docs/hardware/MQTT_CONTRACT.md) for the full payload spec.

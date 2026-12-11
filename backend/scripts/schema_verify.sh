@@ -29,7 +29,7 @@ psql "$PG_URI" -P pager=off -c "
   FROM pg_stat_user_tables ORDER BY relname;"
 
 echo "── Runtime ensure_*_schema() columns present? ─────────────"
-# Expected additive columns the app adds at startup (see DEPLOYMENT_RUNBOOK.md).
+# Expected additive columns the app adds at startup (see docs/deployment/DEPLOYMENT_RUNBOOK.md).
 check_cols() {
   local table="$1"; shift
   for col in "$@"; do

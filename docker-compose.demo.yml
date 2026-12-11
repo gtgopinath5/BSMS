@@ -10,7 +10,7 @@
 #  APP_ENV=development is DELIBERATE: production mode treats SEED_ON_STARTUP
 #  as a hard blocker, which would leave the demo with zero accounts and no way
 #  to log in. For a real production deploy use backend/docker-compose.prod.yml
-#  and follow DEPLOYMENT_RUNBOOK.md.
+#  and follow docs/deployment/DEPLOYMENT_RUNBOOK.md.
 # ============================================================
 services:
   app:

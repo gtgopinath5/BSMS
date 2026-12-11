@@ -46,7 +46,7 @@ async def lifespan(app: FastAPI):
     # Optional integrations are never blockers. No secret value is ever logged.
     from .startup import validate_startup
     validate_startup()
-    init_db()                       # create_all (idempotent, never drops) — see DEPLOYMENT_RUNBOOK.md
+    init_db()                       # create_all (idempotent, never drops) — see docs/deployment/DEPLOYMENT_RUNBOOK.md
     from .routers.parts import ensure_parts_schema
     from .routers.jobs import ensure_job_schema
     from .routers.bays import ensure_bay_schema

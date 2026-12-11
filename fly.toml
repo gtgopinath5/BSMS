@@ -19,7 +19,7 @@
 #  has accounts to log in with. Production mode treats auto-seeding of
 #  default-credential users as a hard startup blocker — correctly. For a real
 #  production deploy, seed once, then set APP_ENV=production and
-#  SEED_ON_STARTUP=false, and read DEPLOYMENT_RUNBOOK.md first.
+#  SEED_ON_STARTUP=false, and read docs/deployment/DEPLOYMENT_RUNBOOK.md first.
 # ============================================================
 app = "baywatch-demo"
 primary_region = "sin"              # Singapore — closest Fly region to India

@@ -77,7 +77,7 @@ always the source of truth.
 > pairing UI are implemented; firmware is in [firmware/esp32_bay_timer](firmware/esp32_bay_timer).
 > The topic scheme in this diagram is illustrative — the authoritative contract
 > is `{prefix}/{bay_number}/{event}` (default prefix `bay`), documented in
-> [docs/MQTT_CONTRACT.md](docs/MQTT_CONTRACT.md).
+> [docs/hardware/MQTT_CONTRACT.md](docs/hardware/MQTT_CONTRACT.md).
 
 ### GPS test-drive tracking
 
@@ -116,7 +116,10 @@ bsms/
 ├── ai_barricade_service/  separate YOLO + OCR + RTSP worker process (:8811)
 ├── firmware/esp32_bay_timer/   physical bay-timer firmware
 ├── .verify/               startup check, portal/UI verifiers, Playwright screenshots
-├── docs/ workflow-details/     deep-dive references
+├── docs/                  all documentation — index in docs/README.md
+│   ├── architecture/ hardware/ deployment/ database/ features/
+│   ├── workflow-details/  long-form per-topic references (01–11 + guides)
+│   └── reports/           historical audits and verification reports
 └── ARCHITECTURE.md        how it all fits together
 ```
 
@@ -202,7 +205,7 @@ header comment. Render and Railway take the same `Dockerfile` directly.
 > treats `SEED_ON_STARTUP=true` as a hard startup blocker, which would leave a
 > fresh deployment with no accounts to log in with. For a real production
 > rollout seed once, then set `APP_ENV=production` with
-> `SEED_ON_STARTUP=false` — see [DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md)
+> `SEED_ON_STARTUP=false` — see [DEPLOYMENT_RUNBOOK.md](docs/deployment/DEPLOYMENT_RUNBOOK.md)
 > and [backend/docker-compose.prod.yml](backend/docker-compose.prod.yml).
 
 Cameras, ESP32 timers and the barricade relay are shop-floor hardware: a cloud
@@ -245,8 +248,8 @@ node .verify/verify_portals.js
 |---|---|
 | **[ARCHITECTURE.md](ARCHITECTURE.md)** | how the whole system is wired — lifecycle, realtime, RBAC, frontend build, page maps |
 | [backend/README.md](backend/README.md) | API-level backend notes |
-| [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) · [DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md) | going to production, backups, restore |
-| [DEVICE_CONNECTION_SYSTEM_DESIGN.md](DEVICE_CONNECTION_SYSTEM_DESIGN.md) · [docs/MQTT_CONTRACT.md](docs/MQTT_CONTRACT.md) | cameras, ESP32 timers, MQTT topics |
-| [SINGLE_SOURCE_OF_TRUTH.md](SINGLE_SOURCE_OF_TRUTH.md) · [PAGE_DATABASE_MAPPING.md](PAGE_DATABASE_MAPPING.md) | which screen reads which table |
-| [workflow-details/](workflow-details/) | long-form per-topic references |
+| [PRODUCTION_READINESS.md](docs/deployment/PRODUCTION_READINESS.md) · [DEPLOYMENT_RUNBOOK.md](docs/deployment/DEPLOYMENT_RUNBOOK.md) | going to production, backups, restore |
+| [DEVICE_CONNECTION_SYSTEM_DESIGN.md](docs/hardware/DEVICE_CONNECTION_SYSTEM_DESIGN.md) · [docs/hardware/MQTT_CONTRACT.md](docs/hardware/MQTT_CONTRACT.md) | cameras, ESP32 timers, MQTT topics |
+| [SINGLE_SOURCE_OF_TRUTH.md](docs/database/SINGLE_SOURCE_OF_TRUTH.md) · [PAGE_DATABASE_MAPPING.md](docs/database/PAGE_DATABASE_MAPPING.md) | which screen reads which table |
+| [docs/workflow-details/](docs/workflow-details/) | long-form per-topic references |
 | [.verify/PLAYWRIGHT_WORKFLOW.md](.verify/PLAYWRIGHT_WORKFLOW.md) | UI verification conventions |

@@ -113,7 +113,7 @@ const ProfilePage = ({ user, branch }) => {
   // and /worker/history (the worker's OWN completed jobs — worker-authorized;
   // NOT the admin-only /reports/worker-performance). Fields with no column in
   // the schema (phone/email/cert/specialties) show a neutral "—" and are
-  // tracked in REMAINING_NON_DATABASE_ITEMS.md for a future migration.
+  // tracked in docs/reports/REMAINING_NON_DATABASE_ITEMS.md for a future migration.
   const initials = (user.name || 'W').split(' ').map(x => x[0]).slice(0, 2).join('').toUpperCase();
   const [perf, setPerf] = useS(null);
   useE(() => {

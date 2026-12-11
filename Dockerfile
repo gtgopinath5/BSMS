@@ -55,5 +55,5 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=40s --retries=5 \
   CMD curl -fsS http://localhost:8000/ready >/dev/null || exit 1
 
 # Single web worker: bay timers, the MQTT publisher and the retention scheduler
-# are per-process. Multiple workers would duplicate them — see DEPLOYMENT_RUNBOOK.md.
+# are per-process. Multiple workers would duplicate them — see docs/deployment/DEPLOYMENT_RUNBOOK.md.
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1"]

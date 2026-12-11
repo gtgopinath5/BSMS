@@ -40,7 +40,7 @@ services:
     envVars:
       # development on purpose: production mode treats SEED_ON_STARTUP as a hard
       # startup blocker, which would leave the deploy with no accounts to log in
-      # with. Seed once, then harden — see DEPLOYMENT_RUNBOOK.md.
+      # with. Seed once, then harden — see docs/deployment/DEPLOYMENT_RUNBOOK.md.
       - key: APP_ENV
         value: development
       - key: SEED_ON_STARTUP

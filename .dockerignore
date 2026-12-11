@@ -18,6 +18,5 @@ media/
 .verify/reports
 .verify/logs
 docs/
-workflow-details/
 *.md
 !backend/README.md

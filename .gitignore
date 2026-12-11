@@ -41,3 +41,6 @@ venv/
 # `npm run watch`) in frontend/ to regenerate .compiled/ before serving.
 frontend/node_modules/
 frontend/.compiled/
+
+# ── OS / editor noise ───────────────────────────────────────────────
+.DS_Store

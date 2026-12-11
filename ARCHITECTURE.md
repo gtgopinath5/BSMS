@@ -59,7 +59,7 @@ mqtt_service.start()          connect + 1s ESP32 state publisher (resyncs on con
 
 There are no Alembic version files in normal operation: the schema is
 `create_all` plus the `ensure_*_schema()` functions. See
-[DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md).
+[DEPLOYMENT_RUNBOOK.md](docs/deployment/DEPLOYMENT_RUNBOOK.md).
 
 ---
 
@@ -304,7 +304,7 @@ START ──► FFmpeg RTSP capture ──► local media root (BW_MEDIA_ROOT)
 per-bay: `{prefix}/{bay_number}/{event}` — **never** a broadcast. The backend
 publishes state every second and republishes on reconnect, so a device that
 survived a backend restart resyncs without drift. The ESP32 only *displays*; the
-backend timer is the source of truth. See [docs/MQTT_CONTRACT.md](docs/MQTT_CONTRACT.md).
+backend timer is the source of truth. See [docs/hardware/MQTT_CONTRACT.md](docs/hardware/MQTT_CONTRACT.md).
 
 **Cameras (RTSP).** Registered per bay inside the Integrations → camera tab.
 "Test" runs a real `ffprobe` against the stream. Passwords are never returned by
@@ -445,9 +445,9 @@ Major UI changes are expected to ship with a state-screenshot gallery — see
 
 | Doc | Topic |
 |---|---|
-| [DEVICE_CONNECTION_SYSTEM_DESIGN.md](DEVICE_CONNECTION_SYSTEM_DESIGN.md) | camera + timer pairing model |
-| [docs/MQTT_CONTRACT.md](docs/MQTT_CONTRACT.md) | MQTT topics and payloads |
-| [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) · [DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md) | production config, backup/restore |
-| [SINGLE_SOURCE_OF_TRUTH.md](SINGLE_SOURCE_OF_TRUTH.md) · [PAGE_DATABASE_MAPPING.md](PAGE_DATABASE_MAPPING.md) | screen → table mapping |
-| [TEST_DRIVE_TRACKING.md](TEST_DRIVE_TRACKING.md) · [WORKER_CRUD_WORKFLOW.md](WORKER_CRUD_WORKFLOW.md) | module deep dives |
-| [workflow-details/](workflow-details/) | long-form per-topic references |
+| [DEVICE_CONNECTION_SYSTEM_DESIGN.md](docs/hardware/DEVICE_CONNECTION_SYSTEM_DESIGN.md) | camera + timer pairing model |
+| [docs/hardware/MQTT_CONTRACT.md](docs/hardware/MQTT_CONTRACT.md) | MQTT topics and payloads |
+| [PRODUCTION_READINESS.md](docs/deployment/PRODUCTION_READINESS.md) · [DEPLOYMENT_RUNBOOK.md](docs/deployment/DEPLOYMENT_RUNBOOK.md) | production config, backup/restore |
+| [SINGLE_SOURCE_OF_TRUTH.md](docs/database/SINGLE_SOURCE_OF_TRUTH.md) · [PAGE_DATABASE_MAPPING.md](docs/database/PAGE_DATABASE_MAPPING.md) | screen → table mapping |
+| [TEST_DRIVE_TRACKING.md](docs/features/TEST_DRIVE_TRACKING.md) · [WORKER_CRUD_WORKFLOW.md](docs/features/WORKER_CRUD_WORKFLOW.md) | module deep dives |
+| [docs/workflow-details/](docs/workflow-details/) | long-form per-topic references |
