@@ -11,13 +11,17 @@
 (function () {
   // API origin. Resolution order:
   //  1. an explicit `bw_api_base` override in localStorage (manual/testing)
-  //  2. dev workflow — the page came from frontend/serve.py on :7890 (or file://),
+  //  2. window.BW_API_BASE from js/config.js — set at build time for a split
+  //     deploy (static frontend on Vercel, backend on Render); empty otherwise
+  //  3. dev workflow — the page came from frontend/serve.py on :7890 (or file://),
   //     so the backend is the separate process on :8000
-  //  3. otherwise SAME ORIGIN: the backend is serving this page itself
+  //  4. otherwise SAME ORIGIN: the backend is serving this page itself
   //     (single-container deployment), which also makes CORS irrelevant.
   const BASE = (() => {
     const override = localStorage.getItem('bw_api_base');
-    if (override) return override;
+    if (override) return override.replace(/\/+$/, '');
+    const configured = (window.BW_API_BASE || '').trim();
+    if (configured) return configured.replace(/\/+$/, '');
     const loc = window.location;
     const isDevStatic = loc.protocol === 'file:' || loc.port === '7890';
     return isDevStatic ? 'http://localhost:8000' : loc.origin;

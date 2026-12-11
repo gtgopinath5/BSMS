@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..config import settings
 from ..database import get_db
 from ..models.customer_approval import (
     CustomerApprovalRequest, CustomerApprovalLink, SOURCE_ORIGINAL,
@@ -243,8 +244,13 @@ def submit(token: str, body: Submit, db: Session = Depends(get_db)):
 @router.get("/preview", response_class=HTMLResponse)
 def preview_page():
     if _PAGE.exists():
-        return FileResponse(str(_PAGE), media_type="text/html",
-                            headers={"Cache-Control": "no-store"})
+        # The admin console may live on another origin (static frontend on Vercel, API here).
+        # Allow exactly the configured CORS origins to post the preview snapshot — the page
+        # still only renders it; it never fetches token data and cannot submit.
+        allowed = json.dumps(settings.cors_list).replace("</", "<\\/")
+        html = _PAGE.read_text(encoding="utf-8").replace(
+            "<head>", f"<head><script>window.__BW_ALLOWED_ORIGINS={allowed};</script>", 1)
+        return HTMLResponse(html, headers={"Cache-Control": "no-store"})
     return HTMLResponse(_FALLBACK)
 
 

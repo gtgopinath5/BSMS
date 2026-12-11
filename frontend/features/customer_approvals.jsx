@@ -158,9 +158,9 @@ const CaLinkPanel = ({ appr, rawUrl, onAction, flash, locked }) => {
 const CaPreviewModal = ({ snap, onClose }) => {
   const frame = useCAR(null);
   const canSend = snap.can_send !== false && (snap.missing_cost_count || 0) === 0;
-  // The customer-approval page is served by the backend; resolve its origin the same way the
-  // API client does (same-origin in production, a different dev port locally).
-  const apiBase = ((window.localStorage && localStorage.getItem('bw_api_base')) || 'http://localhost:8000').replace(/\/$/, '');
+  // The customer-approval page is served by the backend; use the API client's resolved origin
+  // (same-origin in production, :8000 in local dev, the Render URL on a Vercel split deploy).
+  const apiBase = ((window.BW_API && window.BW_API.BASE) || window.location.origin).replace(/\/$/, '');
   const apiOrigin = (() => { try { return new URL(apiBase, window.location.href).origin; } catch (e) { return window.location.origin; } })();
   const post = useCAC(() => {
     try {
