@@ -2,7 +2,7 @@
   "name": "baywatch-frontend",
   "version": "1.0.0",
   "private": true,
-  "description": "Baywatch Service OS frontend \u2014 JSX is precompiled with Babel CLI (classic, global-script) so the browser never loads the in-browser Babel transformer. Source of truth is the .jsx files; never edit .compiled/ by hand.",
+  "description": "Baywatch Service OS frontend — JSX is precompiled with Babel CLI (classic, global-script) so the browser never loads the in-browser Babel transformer. Source of truth is the .jsx files; never edit .compiled/ by hand.",
   "scripts": {
     "clean": "rm -rf .compiled",
     "build:components": "babel components --extensions \".jsx\" --out-dir .compiled/components --source-maps inline",
@@ -16,7 +16,8 @@
     "watch:pages": "babel pages --extensions \".jsx\" --out-dir .compiled/pages --source-maps inline --watch",
     "watch:live": "babel live --extensions \".jsx\" --out-dir .compiled/live --source-maps inline --watch",
     "watch:app": "babel app.jsx --out-file .compiled/app.js --source-maps inline --watch",
-    "build:vercel": "npm run build && node scripts/vercel-build.js"
+    "build:vercel": "npm run build:static",
+    "build:static": "npm run build && node scripts/build-static.js"
   },
   "devDependencies": {
     "@babel/cli": "^7.26.0",

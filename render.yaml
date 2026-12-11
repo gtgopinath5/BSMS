@@ -1,32 +1,31 @@
 # ============================================================
-#  Baywatch — Render Blueprint: BACKEND API ONLY.
+#  Baywatch — Render Blueprint: frontend + backend, database on Supabase.
 #
-#    frontend  → Vercel   (frontend/, see frontend/vercel.json)
-#    backend   → Render   (this file, backend/Dockerfile)
-#    database  → Supabase (database/supabase/schema.sql)
-#    edge      → on-site PC at the service centre (edge/), never in the cloud
+#    baywatch-web  Render Static Site  (frontend/)   free, never sleeps
+#    baywatch-api  Render Web Service  (backend/, Docker)
+#    database      Supabase            (database/supabase/schema.sql)
+#    edge/         on-site PC at the service centre — never in the cloud
 #
-#  Full step-by-step: docs/deployment/DEPLOY_GUIDE.md
+#  The two services are wired to each other automatically (fromService):
+#    baywatch-web gets BW_API_BASE  = baywatch-api's hostname (baked in at build)
+#    baywatch-api gets CORS_ORIGINS = baywatch-web's hostname
+#    baywatch-api builds customer links from its own RENDER_EXTERNAL_URL
+#  The ONLY value you enter when you click Apply is DATABASE_URL:
+#    Supabase → Connect → "Session pooler" (port 5432, user postgres.<ref>)
+#    + ?sslmode=require. NOT the direct db.<ref>.supabase.co host (IPv6-only).
 #
-#  When you click Apply, Render asks for every `sync: false` value:
-#    DATABASE_URL            Supabase → Connect → "Session pooler" string
-#                            (port 5432, user postgres.<project-ref>). NOT the
-#                            direct db.<ref>.supabase.co host: that is IPv6-only
-#                            and Render cannot reach it.
-#    CORS_ORIGINS            your Vercel URL, e.g. https://bsms-frontend.vercel.app
-#                            (leave blank on the very first deploy if unknown)
-#    CUSTOMER_WATCH_BASE_URL this service's own URL, e.g. https://baywatch-api.onrender.com
-#                            (leave blank on the very first deploy if unknown)
+#  Step-by-step: docs/deployment/DEPLOY_GUIDE.md
 #
-#  Free plan: sleeps after ~15 min idle (first request then takes ~1 min) and
-#  has no persistent disk, so recordings/intake media are lost on redeploy.
-#  The database lives in Supabase and is unaffected.
+#  Free web service: sleeps after ~15 min idle (~1 min wake-up) and has no
+#  persistent disk (recordings / intake media are lost on redeploy). The static
+#  site and the Supabase database are unaffected.
 # ============================================================
 services:
+  # ── Backend API ──────────────────────────────────────────────
   - type: web
     name: baywatch-api
     runtime: docker
-    rootDir: backend              # only changes under backend/ redeploy the API
+    rootDir: backend              # only changes under backend/ redeploy it
     dockerfilePath: ./Dockerfile  # relative to rootDir
     dockerContext: .
     plan: free
@@ -37,16 +36,15 @@ services:
     envVars:
       - key: PORT
         value: "8000"
-      # First deploy: development + seeding creates the login accounts.
-      # After the first successful login switch to APP_ENV=production and
-      # SEED_ON_STARTUP=false (step 4 of the guide).
+      # Production from the first boot. Safe because seeding uses the generated
+      # passwords below (the startup check refuses default ones), and seeding is
+      # a no-op once any user exists (e.g. after importing your data).
       - key: APP_ENV
-        value: development
+        value: production
       - key: SEED_ON_STARTUP
         value: "true"
-      # First-boot account passwords (master / admin / worker). The repo is
-      # public, so the code defaults must never reach a hosted link. Render
-      # generates them; read them in the service's Environment tab.
+      # Login passwords for a FRESH database (users master / admin / worker).
+      # Read them in this service's Environment tab. Ignored if users exist.
       - key: SEED_MASTER_PASSWORD
         generateValue: true
       - key: SEED_ADMIN_PASSWORD
@@ -57,8 +55,8 @@ services:
         generateValue: true
       - key: INTEGRATION_SECRET_KEY
         generateValue: true
-      # Shared secret the on-site AI barricade service sends with detections.
-      # Copy it into edge/ai_barricade_service/.env as BARRICADE_INTERNAL_TOKEN.
+      # Shared secret for the on-site AI barricade service (edge/ai_barricade_service/.env
+      # → BARRICADE_INTERNAL_TOKEN).
       - key: BARRICADE_INGEST_TOKEN
         generateValue: true
       - key: DATABASE_URL
@@ -68,12 +66,53 @@ services:
         value: "5"
       - key: DB_MAX_OVERFLOW
         value: "5"
+      # The frontend's hostname; the backend adds https://. To also allow a
+      # custom domain, replace this with a comma-separated list of origins.
       - key: CORS_ORIGINS
-        sync: false
-      - key: CUSTOMER_WATCH_BASE_URL
-        sync: false
+        fromService:
+          name: baywatch-web
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+      # CUSTOMER_WATCH_BASE_URL is not set: it defaults to this service's own
+      # RENDER_EXTERNAL_URL. Set it only when you add a custom domain.
       # No MQTT broker in the cloud: the backend timer stays the source of truth.
       - key: MQTT_ENABLED
         value: "false"
       - key: BW_MEDIA_ROOT
         value: /code/media
+
+  # ── Frontend (static) ────────────────────────────────────────
+  - type: web
+    name: baywatch-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci --no-audit --no-fund && npm run build:static
+    staticPublishPath: ./public   # relative to rootDir
+    branch: main
+    envVars:
+      # The backend's hostname, written into js/config.js at build time.
+      - key: BW_API_BASE
+        fromService:
+          name: baywatch-api
+          type: web
+          envVarKey: RENDER_EXTERNAL_HOSTNAME
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      # Always fetch the newest entry page and API address after a deploy.
+      - path: /
+        name: Cache-Control
+        value: no-store
+      - path: /index.html
+        name: Cache-Control
+        value: no-store
+      - path: /js/config.js
+        name: Cache-Control
+        value: no-store

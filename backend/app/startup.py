@@ -62,8 +62,16 @@ def collect() -> tuple[list[str], list[str]]:
          "INTEGRATION_SECRET_KEY is unset — provider secrets fall back to a key derived from JWT_SECRET; set a dedicated key in production", blocker=True)
     flag(s.database_url.startswith("sqlite"),
          "DATABASE_URL is SQLite — production must use PostgreSQL (postgresql+psycopg://…)", blocker=True)
-    flag(s.seed_on_startup,
-         "SEED_ON_STARTUP is true — production must not auto-seed default-credential users (bootstrap once, change passwords, then set false)", blocker=True)
+    # Seeding is only unsafe with the public code-default passwords. With all three
+    # SEED_*_PASSWORD set to something else it creates strong logins once, and is a
+    # no-op once any user exists — so a hosted first boot can run in production mode.
+    _defaults = {"SEED_MASTER_PASSWORD": "master123", "SEED_ADMIN_PASSWORD": "admin123",
+                 "SEED_WORKER_PASSWORD": "worker123"}
+    weak_seed = [k for k, d in _defaults.items()
+                 if (os.environ.get(k) or "").strip() in ("", d)]
+    flag(s.seed_on_startup and bool(weak_seed),
+         "SEED_ON_STARTUP is true with default/unset " + ", ".join(weak_seed)
+         + " — set strong seed passwords, or SEED_ON_STARTUP=false", blocker=True)
     cwb = (s.customer_watch_base_url or "").lower()
     flag((not cwb) or ("localhost" in cwb) or ("127.0.0.1" in cwb),
          "CUSTOMER_WATCH_BASE_URL is localhost/empty — customer watch links will break; set the public https origin", blocker=True)

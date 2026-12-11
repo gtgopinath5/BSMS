@@ -99,8 +99,8 @@ by Haversine, stop detection, duration — so no client can report its own numbe
 
 ```
 bsms/
-├── backend/        → RENDER   FastAPI API — the whole business system
-│   ├── Dockerfile             the image Render builds (render.yaml: rootDir backend)
+├── backend/        → RENDER web service   FastAPI API — the whole business system
+│   ├── Dockerfile             the image Render builds (render.yaml: baywatch-api)
 │   ├── .env.example           local dev settings · .env.production.example = Render
 │   ├── app/routers/           28 routers — /api/v1 business API + /ws, /hls, public planes
 │   ├── app/services/          workflow engine, recording, MQTT, Drive, estimates, barricade…
@@ -109,9 +109,10 @@ bsms/
 │   ├── app/customer_pages/    customer watch + approval pages (served by the API)
 │   ├── docker-compose.yml     local dev stack (Postgres, Redis, MinIO, Celery)
 │   └── scripts/               backup.sh · restore.sh · schema_verify.sh
-├── frontend/       → VERCEL   static app — no bundler, JSX precompiled with Babel CLI
-│   ├── vercel.json            build: npm run build:vercel → public/
-│   ├── .env.example           BW_API_BASE = the Render backend URL
+├── frontend/       → RENDER static site   no bundler, JSX precompiled with Babel CLI
+│   ├── scripts/build-static.js  npm run build:static → public/ (render.yaml: baywatch-web)
+│   ├── .env.example           BW_API_BASE = the backend URL (render.yaml sets it automatically)
+│   ├── vercel.json            optional: the same build on Vercel
 │   ├── index.html             entry point + fixed script load order
 │   ├── js/api.js              BW_API client + realtime hooks (useBWPoll/Socket/Snapshot)
 │   ├── components/ pages/ features/ live/     see ARCHITECTURE.md §6
@@ -121,10 +122,10 @@ bsms/
 │   ├── ai_barricade_service/  YOLO + OCR + RTSP worker (:8811) — needs the LAN cameras
 │   └── esp32_bay_timer/       physical bay-timer firmware (MQTT)
 ├── deploy/all-in-one/         optional single-container image (Docker Compose / Fly.io)
-├── render.yaml                Render Blueprint for the backend
+├── render.yaml                Render Blueprint: baywatch-api + baywatch-web, wired together
 ├── .verify/                   startup check, portal/UI verifiers, Playwright screenshots
 ├── docs/                      all documentation — index in docs/README.md
-│   ├── deployment/DEPLOY_GUIDE.md   ★ step-by-step: Supabase → Render → Vercel
+│   ├── deployment/DEPLOY_GUIDE.md   ★ step-by-step: Supabase → Render
 │   ├── architecture/ hardware/ database/ features/
 │   ├── workflow-details/      long-form per-topic references (01–11 + guides)
 │   └── reports/               historical audits and verification reports
@@ -186,18 +187,21 @@ git-ignored `LOCAL_TEST_CREDENTIALS.md`.
 
 ## Deploy it
 
-**Production hosting: Supabase (database) → Render (backend) → Vercel (frontend).**
+**Production hosting: Supabase (database) + Render (frontend and backend).**
 Follow [docs/deployment/DEPLOY_GUIDE.md](docs/deployment/DEPLOY_GUIDE.md) step by step.
 
 | Part | Host | Config |
 |---|---|---|
 | Database | Supabase | [database/supabase/schema.sql](database/supabase/schema.sql) |
-| Backend API | Render (Docker) | [render.yaml](render.yaml) + [backend/Dockerfile](backend/Dockerfile) + [backend/.env.production.example](backend/.env.production.example) |
-| Frontend | Vercel (static) | [frontend/vercel.json](frontend/vercel.json) + [frontend/.env.example](frontend/.env.example) |
+| Backend API | Render web service `baywatch-api` (Docker) | [render.yaml](render.yaml) + [backend/Dockerfile](backend/Dockerfile) + [backend/.env.production.example](backend/.env.production.example) |
+| Frontend | Render static site `baywatch-web` | [render.yaml](render.yaml) + [frontend/.env.example](frontend/.env.example) |
 | AI barricade, ESP32 timers | Shop PC / devices | [edge/](edge/) — not cloud-hosted |
 
+One Blueprint creates both services and wires them together; the only value you
+enter is the Supabase `DATABASE_URL`.
+
 The backend needs a **persistent process** (WebSockets, MQTT publisher, retention
-scheduler, FFmpeg) — that is why it runs on Render, not on Vercel functions.
+scheduler, FFmpeg) — that is why it is a Render web service, not a serverless function.
 
 ### Optional: everything in one container
 

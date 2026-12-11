@@ -1,5 +1,7 @@
 """Application settings, read from environment / .env."""
+import os
 from functools import lru_cache
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -110,9 +112,26 @@ class Settings(BaseSettings):
     # Seed demo data on first boot
     seed_on_startup: bool = True
 
+    @model_validator(mode="after")
+    def _render_defaults(self):
+        # On Render, a web service knows its own public URL (RENDER_EXTERNAL_URL).
+        # Customer links are served by this backend, so that URL is the right
+        # default when CUSTOMER_WATCH_BASE_URL is not set. Local runs are unchanged.
+        own_url = (os.environ.get("RENDER_EXTERNAL_URL") or "").strip()
+        explicit = "customer_watch_base_url" in self.model_fields_set and self.customer_watch_base_url.strip()
+        if own_url and not explicit:
+            self.customer_watch_base_url = own_url
+        return self
+
     @property
     def cors_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        # A bare hostname (what render.yaml's fromService passes) means https://host.
+        out = []
+        for o in self.cors_origins.split(","):
+            o = o.strip().rstrip("/")
+            if o:
+                out.append(o if "://" in o or o == "*" else f"https://{o}")
+        return out
 
     @property
     def sqlalchemy_url(self) -> str:

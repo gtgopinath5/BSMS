@@ -1,206 +1,174 @@
-# Deploy guide — Supabase + Render + Vercel
+# Deploy guide — Supabase + Render (frontend and backend)
 
-Takes about 30 minutes, all in the browser. Do the steps **in this order**: each
-one needs a URL or value from the step before it.
+About 30 minutes, all in the browser plus one terminal command if you move your
+existing data. Do the steps **in this order**.
 
 ```
- Browser ──▶ Vercel  (frontend/)          static app, BW_API_BASE → Render
-              │
-              ▼  HTTPS + WebSocket
-            Render  (backend/, render.yaml) FastAPI API + customer pages
-              │
-              ▼  Postgres (session pooler)
-            Supabase (database/supabase/schema.sql)
+ Browser ──▶ baywatch-web  Render Static Site (frontend/)   free, never sleeps
+              │  HTTPS + WebSocket (address baked in at build)
+              ▼
+            baywatch-api  Render Web Service (backend/, Docker)   + customer pages
+              │  Postgres — Supabase session pooler
+              ▼
+            Supabase      (database/supabase/schema.sql)
 
- Shop PC ──▶ edge/ai_barricade_service  ──HTTPS──▶ Render   (optional, on-site)
+ Shop PC ──▶ edge/ai_barricade_service ──HTTPS──▶ baywatch-api   (optional, on-site)
 ```
 
-| You will collect | From | Used in |
-|---|---|---|
-| Supabase **session pooler** connection string | Step 1 | Step 2 |
-| Render backend URL, e.g. `https://baywatch-api.onrender.com` | Step 2 | Steps 3, 4, 6 |
-| Login passwords (master / admin / worker) | Step 2 | Step 5 |
-| Vercel frontend URL, e.g. `https://bsms-frontend.vercel.app` | Step 3 | Step 4 |
+Both Render services come from one Blueprint ([`render.yaml`](../../render.yaml)) and
+are **wired to each other automatically**: the frontend gets the backend's address,
+the backend allows the frontend's address (CORS) and builds customer links from its
+own URL. The only value you type into Render is the database connection string.
 
 ---
 
 ## Step 1 — Database on Supabase
 
-1. [supabase.com](https://supabase.com) → **New project**.
-   - Region: **Southeast Asia (Singapore)** — the same region as the Render service.
-   - Database password: generate one and **save it** (you need it in step 1.5).
-2. Wait until the project is ready, then open **SQL Editor → New query**.
-3. Open [`database/supabase/schema.sql`](../../database/supabase/schema.sql) from this
-   repo, copy **all** of it, paste, and press **Run**. It should finish with
-   "Success. No rows returned".
-   - It creates every table, index and constraint the backend uses.
-   - It turns on **Row Level Security** on every table and removes access for
-     Supabase's public `anon` / `authenticated` roles. The backend connects as the
-     database owner, which is unaffected. Without this, anyone with your project's
-     public API key could read the `users` table.
-   - It contains **no data**: branches, bays and logins are created by the backend
-     on its first start (step 2).
-4. Check: **Table Editor** lists the tables, each marked "RLS enabled".
-5. Click **Connect** (top bar) → **Session pooler**. Copy the URI. It looks like:
+1. Supabase project → region **Southeast Asia (Singapore)** if you are creating it now
+   (same region as Render). Keep the **database password** you set.
+2. **SQL Editor → New query** → paste all of
+   [`database/supabase/schema.sql`](../../database/supabase/schema.sql) → **Run**.
+   It should end with "Success. No rows returned".
+   - Creates all 38 tables (no data), turns on **Row Level Security** on every
+     table and removes access for Supabase's public `anon` / `authenticated` roles.
+     The backend connects as the table owner and is unaffected.
+   - A notice "Could not install the RLS event trigger…" is fine.
+   - Run it **once**. A second run stops with "already exists" and changes nothing.
+3. **Table Editor**: 38 tables, each "RLS enabled".
+4. **Connect** (top bar) → **Session pooler** → copy the URI:
    ```
-   postgresql://postgres.abcdefghijkl:[YOUR-PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres
+   postgresql://postgres.<project-ref>:[YOUR-PASSWORD]@aws-…pooler.supabase.com:5432/postgres
    ```
-   - Replace `[YOUR-PASSWORD]` with the password from 1.1 and add `?sslmode=require`
-     to the end.
-   - If the password contains `@ : / ? # %`, URL-encode them (`@` → `%40`, `#` → `%23`…)
-     or regenerate a password without them.
-   - Use **Session pooler** (port **5432**, user `postgres.<ref>`). Not "Direct
-     connection" (IPv6-only — Render cannot reach it) and not "Transaction pooler"
-     (port 6543 — breaks the driver's prepared statements).
+   Put in your database password, add `?sslmode=require` at the end.
+   - Password contains `@ : / ? # %`? URL-encode them (`@` → `%40`) or reset the
+     password (**Project Settings → Database**) to one without them.
+   - Must be **Session pooler** (port **5432**, user `postgres.<ref>`). "Direct
+     connection" is IPv6-only (Render can't reach it); "Transaction pooler" (6543)
+     breaks the driver's prepared statements.
+   - The API keys (`sb_publishable_…`, `sb_secret_…`) are **not** used by this app.
+     Never paste the secret key anywhere; if it was shared, delete it in
+     **Project Settings → API Keys**.
 
-## Step 1b — Moving your existing data (optional)
+## Step 1b — Move your existing data (optional)
 
-Skip this for a fresh start. To bring over your local data (jobs, sessions,
-approvals, intake, parts catalog, users…):
+Skip for a fresh start. Your local data is **not a file**: it lives in your local
+PostgreSQL 17 server (port **5433**, database **`bsms`** — the `DATABASE_URL` in
+`backend/.env`). It was exported to `backups/supabase_data_<date>.sql` (git-ignored:
+customer data + password hashes — never commit or share).
 
-**Where it is:** not a file — your local PostgreSQL 17 server on port **5433**,
-database **`bsms`** (the `DATABASE_URL` in `backend/.env`). The `baywatch.db` /
-`x.db` files in the repo are empty leftovers.
+The export was made from a *copy* (your local database is unchanged), with two
+fixes: 4 empty cells filled with the app's defaults, and new passwords for the 6
+users that still had the public defaults from `seed.py` — listed in
+`backups/SUPABASE_LOGINS_<date>.txt` (user `1234` is unchanged).
 
-**The export** is `backups/supabase_data_<date>.sql` (git-ignored — it holds
-customer data and password hashes; never commit or share it). It was made from
-a *copy* of your database, with two adjustments; your local database itself is
-unchanged:
-- 4 empty cells in columns that a fresh schema marks required were filled with
-  the app's defaults (`false` / `0`).
-- 6 users still had the public default passwords from `seed.py`, so they got new
-  ones, listed in `backups/SUPABASE_LOGINS_<date>.txt`. User `1234` is unchanged.
-
-**Load it** — after step 1.3 (`schema.sql`), from a terminal in the repo folder.
-The SQL Editor can't take a 2 MB data file; use `psql` (already installed):
+After step 1.2, from a terminal (`psql` is installed; the SQL Editor can't take a
+2 MB file):
 
 ```bash
 cd ~/bsms
-psql "postgresql://postgres.YOUR_REF:YOUR_PASSWORD@aws-0-YOUR-REGION.pooler.supabase.com:5432/postgres?sslmode=require" \
-  --single-transaction -v ON_ERROR_STOP=1 \
+psql "<session-pooler-URI-from-1.4>" --single-transaction -v ON_ERROR_STOP=1 \
   -c 'SET session_replication_role = replica' \
   -f backups/supabase_data_2026-12-11.sql
 ```
 
-(the same session-pooler string as step 1.5). It runs in one transaction: it
-either loads everything or nothing. Check in **Table Editor** that e.g.
-`parts_master` has 5492 rows.
+One transaction: everything loads or nothing does. Check `parts_master` has 5492
+rows. Then:
+- Log in later with the passwords in `backups/SUPABASE_LOGINS_<date>.txt` (the
+  backend sees existing users and does not seed).
+- Recordings / intake photos are files in `backend/media/`, not in the database;
+  they are not moved and show as unavailable.
+- Sessions paused at export time have no live timer in the cloud — an admin
+  re-starts those bays.
+- Still using the app locally? Export again right before going live.
 
-Then:
-- In step 2 the backend sees existing users and **does not seed** — log in with the
-  passwords from `backups/SUPABASE_LOGINS_<date>.txt`, not the `SEED_*` values.
-- Recordings and intake photos are files in `backend/media/`, not in the
-  database. They are not moved (the free Render plan has no disk); the app shows
-  them as unavailable rather than broken.
-- Sessions that were paused when you exported have no live timer in the cloud —
-  an admin re-starts those bays.
-- Kept using the app locally after exporting? Make a fresh export right before
-  you go live, or the newest local work is missing.
-
-## Step 2 — Backend on Render
+## Step 2 — Frontend + backend on Render
 
 1. [render.com](https://render.com) → sign in with GitHub → **New → Blueprint**.
-2. Pick the repo **gtgopinath5/BSMS**, branch `main`. Render reads
-   [`render.yaml`](../../render.yaml) and shows one web service, **baywatch-api**.
-3. It asks for the values marked `sync: false`:
+2. Repo **gtgopinath5/BSMS**, branch `main`. Render reads `render.yaml` and shows
+   **baywatch-api** (web service, Docker) and **baywatch-web** (static site).
+3. It asks for one value: **`DATABASE_URL`** = the URI from step 1.4.
+4. **Apply**. The backend's first build takes ~10 minutes; the static site ~1 minute.
+5. Check:
+   - `https://baywatch-api.onrender.com/ready` → `{"success":true,"data":{"ready":true,…}}`
+     (the exact hostname is at the top of each service's page; Render may add a suffix).
+   - `https://baywatch-web.onrender.com` → the facility screen; **Chennai** appears
+     (it is loaded from the backend, so this also proves they are connected).
+6. Passwords:
+   - **Fresh database:** baywatch-api → **Environment** → reveal
+     `SEED_MASTER_PASSWORD`, `SEED_ADMIN_PASSWORD`, `SEED_WORKER_PASSWORD` — for users
+     `master`, `admin`, `worker` (workers `emp-815`, `emp-790`, `emp-808` share the
+     worker password).
+   - **Moved your data (1b):** use `backups/SUPABASE_LOGINS_<date>.txt`.
 
-   | Key | Value now |
-   |---|---|
-   | `DATABASE_URL` | the session-pooler string from step 1.5 |
-   | `CORS_ORIGINS` | leave **empty** (set in step 4) |
-   | `CUSTOMER_WATCH_BASE_URL` | leave **empty** (set in step 4) |
+The backend runs in **production mode from the first boot**. That is safe: it
+refuses to start if a seed password is missing or is one of the code defaults, and
+seeding does nothing once any user exists.
 
-4. **Apply**. The first build takes ~10 minutes (system packages + Python deps).
-5. When it is live, copy the URL at the top of the service page
-   (e.g. `https://baywatch-api.onrender.com` — the name may get a suffix).
-6. Check it: open `https://<render-url>/ready` → `{"success":true,"data":{"ready":true,…}}`.
-7. **Environment** tab → reveal and save `SEED_MASTER_PASSWORD`,
-   `SEED_ADMIN_PASSWORD`, `SEED_WORKER_PASSWORD`. These are the login passwords for
-   the users `master`, `admin` and `worker` (also `emp-815`, `emp-790`, `emp-808`).
-   Render generated them; the repo's code defaults are **not** used.
-   (Did step 1b? Then seeding was skipped: use the passwords in
-   `backups/SUPABASE_LOGINS_<date>.txt` instead.)
+## Step 3 — Test the live site
 
-## Step 3 — Frontend on Vercel
+Open the **baywatch-web** URL → **Chennai** → log in as `master`, then `admin` and
+`worker`. On the free plan the backend sleeps after ~15 minutes idle; the page
+itself loads instantly, but "Loading facilities…" can take up to a minute while
+the backend wakes up.
 
-1. [vercel.com](https://vercel.com) → **Add New… → Project** → import **gtgopinath5/BSMS**.
-   (Already have the `bsms-frontend` project? Use it: **Settings → General**.)
-2. **Root Directory: `frontend`** ← the important one. Framework preset: **Other**.
-   Leave build/output settings alone — [`frontend/vercel.json`](../../frontend/vercel.json) sets them.
-3. **Environment Variables** → add
-   `BW_API_BASE` = your Render URL from step 2.5 (https, no trailing slash).
-4. **Deploy** (existing project: **Deployments → ⋯ → Redeploy**).
-   The build fails on purpose if `BW_API_BASE` is missing.
-5. Copy the production URL (e.g. `https://bsms-frontend.vercel.app`).
+## Step 4 (optional) — On-site parts (`edge/`)
 
-## Step 4 — Connect them and switch to production mode (Render)
-
-Render → **baywatch-api → Environment** → edit:
-
-| Key | Value |
-|---|---|
-| `CORS_ORIGINS` | your Vercel URL from step 3.5 (several: comma-separated) |
-| `CUSTOMER_WATCH_BASE_URL` | your **Render** URL from step 2.5 (customer links are served by the backend) |
-| `SEED_ON_STARTUP` | `false` |
-| `APP_ENV` | `production` |
-
-**Save, rebuild and deploy.** In production mode the backend refuses to start if
-any security setting is wrong, and the **Logs** tab names it (`config: ✗ …`).
-If it comes up and `/ready` answers, the configuration is right.
-
-## Step 5 — Test the live site
-
-1. Open the Vercel URL → pick **Chennai** → log in as `master` with the password from step 2.7.
-2. Also try `admin` and `worker`.
-3. On the free Render plan the first visit after ~15 minutes idle shows
-   "Loading facilities…" for up to a minute while the backend wakes up.
-
-## Step 6 (optional) — On-site parts (`edge/`)
-
-These run at the service centre, not in the cloud:
-
-- **AI barricade service** ([`edge/ai_barricade_service`](../../edge/ai_barricade_service/README.md))
-  needs the RTSP cameras on the local network and more CPU than a free cloud
-  instance. On the shop PC: copy `.env.example` to `.env`, set
-  `BSMS_BACKEND_URL=https://<render-url>/api/v1` and `BARRICADE_INTERNAL_TOKEN` =
-  the `BARRICADE_INGEST_TOKEN` value from Render's Environment tab, then start it
-  (commands in its README). The admin AI panel talks to it at
-  `http://localhost:8811`, so use that panel **from the same PC** — browsers block
-  an https site from calling plain-http addresses on the LAN.
-- **ESP32 bay timers** ([`edge/esp32_bay_timer`](../../edge/esp32_bay_timer/README.md))
-  need an MQTT broker that both the devices and Render can reach (a hosted
-  broker). Until then keep `MQTT_ENABLED=false`; the on-screen timers still work.
+- **AI barricade service** ([`edge/ai_barricade_service`](../../edge/ai_barricade_service/README.md)):
+  runs on a PC at the service centre (it needs the RTSP cameras on the LAN and more
+  CPU than a free cloud instance). Copy `.env.example` to `.env`, set
+  `BSMS_BACKEND_URL=https://<baywatch-api host>/api/v1` and
+  `BARRICADE_INTERNAL_TOKEN` = baywatch-api's `BARRICADE_INGEST_TOKEN` (Environment
+  tab). The admin AI panel talks to it at `http://localhost:8811`, so use that panel
+  **from the same PC** (browsers block https pages from calling plain-http LAN
+  addresses).
+- **ESP32 bay timers** ([`edge/esp32_bay_timer`](../../edge/esp32_bay_timer/README.md)):
+  need an MQTT broker both the devices and Render can reach (a hosted broker). Until
+  then `MQTT_ENABLED=false`; the on-screen timers work.
 
 ---
 
-## Updating later
+## Custom domain (later)
 
-Push to `main`. Render redeploys when anything under `backend/` changes; Vercel
-redeploys the frontend. Database changes are applied by the backend itself on
-start (it only ever **adds** tables/columns). New tables get RLS automatically
-(the trigger installed by `schema.sql`).
+Add it on each service (**Settings → Custom Domains**). Then on **baywatch-api** →
+Environment set `CORS_ORIGINS` to the frontend's domain(s), e.g.
+`https://app.example.com,https://baywatch-web.onrender.com`, and
+`CUSTOMER_WATCH_BASE_URL` to the API's domain. (Editing `CORS_ORIGINS` by hand
+replaces the automatic value from render.yaml.)
+
+## Updating
+
+Push to `main`. Each service redeploys only when its folder changes
+(`backend/` or `frontend/`). The backend applies database changes itself on start
+(it only ever **adds** tables/columns); new tables get RLS automatically, or run
+[`database/supabase/lock_tables.sql`](../../database/supabase/lock_tables.sql) if
+you saw the event-trigger notice in step 1.2.
 
 ## Free-plan limits
 
 | Service | Limit | Fix |
 |---|---|---|
-| Render | Sleeps after 15 min idle (~1 min wake-up) | Starter plan |
-| Render | No persistent disk: recordings / intake photos lost on redeploy | Starter + disk at `/code/media`, or Google Drive archival |
-| Render | No Redis: a running bay countdown is lost if the server restarts | Add a Render Key Value instance, set `REDIS_URL` |
-| Supabase | Project pauses after a week with no activity | Open the site regularly, or Pro plan |
+| baywatch-api | Sleeps after 15 min idle (~1 min wake-up) | Starter plan |
+| baywatch-api | No persistent disk: recordings / intake photos lost on redeploy | Starter + disk at `/code/media`, or Google Drive archival |
+| baywatch-api | No Redis: a running bay countdown is lost on restart | Render Key Value instance, set `REDIS_URL` |
+| Supabase | Project pauses after a week with no activity | Use the site regularly, or Pro plan |
+| baywatch-web | none that matter (static sites are free and don't sleep) | — |
 
 ## Troubleshooting
 
 | Symptom | Cause / fix |
 |---|---|
-| Vercel build: "BW_API_BASE is missing" | Step 3.3 not done, or not set for **Production** |
-| Vercel build can't find `package.json` | Root Directory is not `frontend` (step 3.2) |
-| Login page: facilities never load / "Failed to fetch" | `CORS_ORIGINS` on Render ≠ the exact Vercel URL (https, no slash), or Render is still waking up |
-| Works on the main Vercel URL, not on preview URLs | Expected: only origins in `CORS_ORIGINS` are allowed |
-| Render deploy fails: `config: ✗ …` in logs | Production check named a setting — fix that key (step 4) |
-| Render logs: `Network is unreachable` / IPv6 address | `DATABASE_URL` uses the direct host — use the **Session pooler** string |
-| Render logs: `prepared statement … does not exist` | `DATABASE_URL` uses port 6543 — use port **5432** (session pooler) |
-| Render logs: `password authentication failed` | Wrong password, or special characters not URL-encoded |
-| Render logs: `Max client connections reached` | Lower `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` |
-| Customer watch / approval links open `localhost` | `CUSTOMER_WATCH_BASE_URL` not set to the Render URL |
-| "Invalid username or password" with the seeded users | Use the Render-generated passwords (step 2.7), not the code defaults |
+| baywatch-web build: "BW_API_BASE is missing" | The automatic link didn't resolve: set `BW_API_BASE` on baywatch-web to the backend URL, then **Manual Deploy** |
+| Facilities never load / "Failed to fetch" | Backend still waking up (wait 1 min), or `CORS_ORIGINS` on baywatch-api was edited and no longer matches the frontend URL |
+| baywatch-api deploy fails, logs show `config: ✗ …` | The production check named a setting — fix that key |
+| Logs: `Network is unreachable` / an IPv6 address | `DATABASE_URL` is the direct host — use the **Session pooler** URI |
+| Logs: `prepared statement … does not exist` | Port 6543 — use the session pooler on **5432** |
+| Logs: `password authentication failed` | Wrong DB password, or special characters not URL-encoded |
+| Logs: `Max client connections reached` | Lower `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` |
+| "Invalid username or password" | Fresh DB → Render's `SEED_*` values; moved data → `SUPABASE_LOGINS_<date>.txt` |
+| Customer watch/approval links point to the wrong host | Custom domain added: set `CUSTOMER_WATCH_BASE_URL` (see Custom domain) |
+
+---
+
+**Alternative frontend host:** the frontend is a plain static build, so Vercel also
+works (`frontend/vercel.json`: Root Directory `frontend`, env `BW_API_BASE`). If you
+use it, add the Vercel URL to `CORS_ORIGINS` on baywatch-api.
